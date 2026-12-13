@@ -8,3 +8,4 @@ void main()
 {
     gl_Position = viewProj * vec4(aPos, 1.0);
 }
+

@@ -16,9 +16,10 @@ namespace Crd
         void Prop::SetMesh(Az::Mesh *mesh)
         {
             m_Mesh = mesh;
-            m_Mesh->localMatrix = glm::mat4(1.0f);
-
-            m_OriginalModel = glm::mat4(1.0f);
+            // Translation
+            auto localMatrix = m_Mesh->GetLocalMatrix();
+            localMatrix[3] = glm::vec4(0, 0, 0, 1);
+            m_Mesh->SetLocalMatrix(localMatrix);
         }
 
         void Prop::SetRigidBody(btRigidBody *body)
@@ -47,7 +48,7 @@ namespace Crd
             glm::quat quaternion = Az::ConvertBTQuat(transform.getRotation());
             m_OverrideModel = glm::translate(glm::mat4(1.0f),
                                              m_Position) *
-                              glm::mat4_cast(quaternion) * m_OriginalModel;
+                              glm::mat4_cast(quaternion);
 
             return false;
         }
@@ -147,7 +148,8 @@ namespace Crd
             m_Position = Az::ConvertBTVec3(trans.getOrigin());
             glm::quat physicsRot = Az::ConvertBTQuat(trans.getRotation());
 
-            m_OverrideModel = glm::translate(glm::mat4(1.0f), m_Position) * glm::mat4_cast(physicsRot);
+            m_OverrideModel = glm::translate(glm::mat4(1.0f), m_Position) *
+                              glm::mat4_cast(physicsRot);
             return &m_OverrideModel;
         }
     }

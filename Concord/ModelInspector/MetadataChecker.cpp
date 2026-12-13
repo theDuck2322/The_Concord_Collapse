@@ -6,7 +6,7 @@ namespace Crd
     {
         void ModelInspector::CheckMeta(Az::Model &model)
         {
-            for (auto &mesh : model.meshes)
+            for (auto &mesh : model.GetMeshes())
             {
                 ParsedInput result = m_ParseMeta(mesh);
                 if (result.valid == true)
@@ -28,7 +28,7 @@ namespace Crd
         {
             for (auto model : models)
             {
-                for (auto &mesh : model->meshes)
+                for (auto &mesh : model->GetMeshes())
                 {
                     ParsedInput result = m_ParseMeta(mesh);
                     if (result.valid == true)
@@ -50,7 +50,7 @@ namespace Crd
         ParsedInput ModelInspector::m_ParseMeta(Az::Mesh &mesh)
         {
             ParsedInput result;
-            std::stringstream ss(mesh.nodeName);
+            std::stringstream ss(mesh.GetNodeName()); /// ###HERE
             std::string id1s, id2s;
 
             if (!(std::getline(ss, result.type, '_') &&
@@ -66,10 +66,10 @@ namespace Crd
             {
                 result.valid = true;
             }
-            else if (!mesh.nodeName.starts_with("pickable"))
+            else if (!mesh.GetNodeName().starts_with("pickable"))
             {
 #ifdef AZ_DEBUG
-                std::cout << "Functionality of mesh: " << mesh.nodeName << " is invalid" << std::endl;
+                std::cout << "Functionality of mesh: " << mesh.GetNodeName() << " is invalid" << std::endl;
 
 #endif
             }
@@ -99,7 +99,7 @@ namespace Crd
         ParsedInput ModelInspector::m_ParseForPickable(Az::Mesh &mesh)
         {
             ParsedInput result;
-            std::stringstream ss(mesh.nodeName);
+            std::stringstream ss(mesh.GetNodeName());
             std::string name, id1s;
 
             if (!(std::getline(ss, result.type, '_') &&

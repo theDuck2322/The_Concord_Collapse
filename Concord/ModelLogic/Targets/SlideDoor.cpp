@@ -18,10 +18,10 @@ namespace Crd
             m_OpenAmount = m_IsOpen ? glm::min(m_OpenAmount + speed * Az::Timer::fDeltaTime, 1.0f) : glm::max(m_OpenAmount - speed * Az::Timer::fDeltaTime, 0.0f);
 
             if (!firstCheck || !glm::epsilonEqual(old, m_OpenAmount, 0.0001f))
-                Animate(m_OpenAmount * maxDistance);
+                m_Animate(m_OpenAmount * maxDistance);
         }
 
-        glm::mat4 SlideDoor::ComputeTransform(float offset) const
+        glm::mat4 SlideDoor::m_ComputeTransform(float offset) const
         {
             // Slide along local Z-axis
             return glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, -offset));

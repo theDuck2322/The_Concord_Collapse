@@ -8,7 +8,7 @@ namespace Crd
         class Switch : public Button
         {
         public:
-            void Update(bool check = true) override;
+            void Update() override;
             void OnPressed() override;
         };
     }

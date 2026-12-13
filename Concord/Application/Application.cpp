@@ -136,21 +136,21 @@ namespace Crd
         m_DBR.SetShader(&m_DEBUG_SHADER);
 
         // models loading
-        m_Scene.load("Azyris/Assets/hm.glb");
-        m_LogicModel.load("Azyris/Assets/func.glb");
-        m_Sphere.load("Azyris/Assets/ball.glb");
-        m_Cube.load("Azyris/Assets/bx.glb");
-        m_Props.load("Azyris/Assets/pickable.glb");
+        m_Scene.Load("Azyris/Assets/hm.glb");
+        m_LogicModel.Load("Azyris/Assets/func.glb");
+        m_Sphere.Load("Azyris/Assets/ball.glb");
+        m_Cube.Load("Azyris/Assets/bx.glb");
+        m_Props.Load("Azyris/Assets/pickable1.glb");
 
         m_ElevatorLoader.LoadPackage("Azyris/Assets/Elevator.AzPkg");
 
         auto bElv = m_ElevatorLoader.ExtractToMemory("Model/Base_Elevator.glb");
         auto cElv = m_ElevatorLoader.ExtractToMemory("Model/Collision_Elevator.glb");
 
-        m_Base_Elevator.loadFromMemory(bElv);
-        m_Coll_Elevator.loadFromMemory(cElv);
+        m_Base_Elevator.LoadFromMemory(bElv);
+        m_Coll_Elevator.LoadFromMemory(cElv);
 
-        SkyBox.load("Azyris/Assets/sky.glb");
+        SkyBox.Load("Azyris/Assets/sky.glb");
         // m_Base_Elevator.load("Azyris/Assets/Base_Elevator.glb");
         // m_Coll_Elevator.load("Azyris/Assets/Collision_Elevator.glb");
 
@@ -289,7 +289,6 @@ namespace Crd
         m_Shader.setUniform("lightIntensity", 0.5f);
 
         m_Renderer.AddModel(&m_Scene);
-        m_Renderer.AddModel(&m_LogicModel);
 
         btTransform trans;
         m_PhysicsManager.GetRigidbodyById(SphereID)->getMotionState()->getWorldTransform(trans);
@@ -307,6 +306,22 @@ namespace Crd
         m_Renderer.AddModel(&m_Sphere, &ballModel);
 
         m_Renderer.AddModel(&m_Base_Elevator);
+
+        for (auto &[id, ctrlMap] : m_LogicProcessor.GetControllersMap())
+        {
+            for (auto &ctrl : ctrlMap)
+            {
+                m_Renderer.AddMesh(ctrl->GetMesh(), ctrl->GetModelMatrix());
+            }
+        }
+
+        for (auto &[id, trgMap] : m_LogicProcessor.GetTargetsMap())
+        {
+            for (auto &trg : trgMap)
+            {
+                m_Renderer.AddMesh(trg->GetMesh());
+            }
+        }
 
         for (auto &prop : *m_LogicProcessor.GetProps())
         {

@@ -119,16 +119,25 @@ namespace Az
 
     Model::Model(const std::string &path)
     {
-        load(path);
+        Load(path);
     }
 
     void Model::Draw(Shader &shader, const glm::mat4 &overrideModel) const
     {
-        for (const auto &mesh : meshes)
+        for (const auto &mesh : m_Meshes)
             mesh.Draw(shader, overrideModel);
     }
 
-    void Model::load(const std::string &path)
+    std::vector<Mesh> &Model::GetMeshes()
+    {
+        return m_Meshes;
+    }
+    const std::vector<Mesh> &Model::GetMeshes() const
+    {
+        return m_Meshes;
+    }
+
+    void Model::Load(const std::string &path)
     {
         if (!EndsWith(path, ".gltf") && !EndsWith(path, ".glb"))
         {
@@ -138,27 +147,27 @@ namespace Az
             throw std::runtime_error("Only glTF / GLB models supported");
         }
 
-        scene = importer.ReadFile(
+        m_Scene = m_Importer.ReadFile(
             path,
             aiProcess_Triangulate |
                 aiProcess_CalcTangentSpace |
                 aiProcess_JoinIdenticalVertices |
                 aiProcess_ValidateDataStructure);
 
-        if (!scene || !scene->mRootNode)
+        if (!m_Scene || !m_Scene->mRootNode)
         {
 #ifdef AZ_DEBUG
             std::cout << "Path may be incorrect" << std::endl;
 #endif
-            throw std::runtime_error(importer.GetErrorString());
+            throw std::runtime_error(m_Importer.GetErrorString());
         }
-        meshes.clear();
-        processNode(scene->mRootNode, glm::mat4(1.0f));
+        m_Meshes.clear();
+        m_ProcessNode(m_Scene->mRootNode, glm::mat4(1.0f));
     }
 
-    void Model::loadFromMemory(const std::vector<char> &data)
+    void Model::LoadFromMemory(const std::vector<char> &data)
     {
-        scene = importer.ReadFileFromMemory(
+        m_Scene = m_Importer.ReadFileFromMemory(
             data.data(), data.size(),
             aiProcess_Triangulate |
                 aiProcess_CalcTangentSpace |
@@ -166,34 +175,34 @@ namespace Az
                 aiProcess_ValidateDataStructure,
             "glb");
 
-        if (!scene || !scene->mRootNode)
+        if (!m_Scene || !m_Scene->mRootNode)
         {
 #ifdef AZ_DEBUG
             std::cout << "Failed to load model from memory" << std::endl;
 #endif
-            throw std::runtime_error(importer.GetErrorString());
+            throw std::runtime_error(m_Importer.GetErrorString());
         }
 
-        meshes.clear();
-        processNode(scene->mRootNode, glm::mat4(1.0f));
+        m_Meshes.clear();
+        m_ProcessNode(m_Scene->mRootNode, glm::mat4(1.0f));
     }
 
-    void Model::processNode(aiNode *node, const glm::mat4 &parent)
+    void Model::m_ProcessNode(aiNode *node, const glm::mat4 &parent)
     {
         glm::mat4 local = Convert_aiMat4(node->mTransformation);
         glm::mat4 global = parent * local;
 
         for (unsigned int i = 0; i < node->mNumMeshes; i++)
         {
-            aiMesh *mesh = scene->mMeshes[node->mMeshes[i]];
-            meshes.push_back(processMesh(mesh, node, global));
+            aiMesh *mesh = m_Scene->mMeshes[node->mMeshes[i]];
+            m_Meshes.push_back(m_ProcessMesh(mesh, node, global));
         }
 
         for (unsigned int i = 0; i < node->mNumChildren; i++)
-            processNode(node->mChildren[i], global);
+            m_ProcessNode(node->mChildren[i], global);
     }
 
-    Mesh Model::processMesh(aiMesh *mesh, aiNode *node, const glm::mat4 &transform)
+    Mesh Model::m_ProcessMesh(aiMesh *mesh, aiNode *node, const glm::mat4 &transform)
     {
         std::vector<Vertex> vertices;
         std::vector<unsigned int> indices;
@@ -228,10 +237,10 @@ namespace Az
 
         if (mesh->mMaterialIndex >= 0)
         {
-            aiMaterial *mat = scene->mMaterials[mesh->mMaterialIndex];
+            aiMaterial *mat = m_Scene->mMaterials[mesh->mMaterialIndex];
 
             // Try loading diffuse textures
-            auto diffuseTex = loadTextures(mat, aiTextureType_DIFFUSE, "texture_diffuse");
+            auto diffuseTex = m_LoadTextures(mat, aiTextureType_DIFFUSE, "texture_diffuse");
             if (!diffuseTex.empty())
             {
                 textures.insert(textures.end(), diffuseTex.begin(), diffuseTex.end());
@@ -283,22 +292,22 @@ namespace Az
 
         // --- create mesh ---
         Mesh result(vertices, indices, textures, hasTransparency, diffuseColor, hasDiffuseColor);
-        result.localMatrix = transform;
+        result.SetLocalMatrix(transform);
         result.SetPivot(glm::vec3(transform[3])); // translation column
-        result.nodeName = node->mName.C_Str();
+        result.SetNodeName(node->mName.C_Str());
 
         glm::vec3 meshPos = glm::vec3(transform[3]);
-        std::cout << result.nodeName + " " << meshPos.x << " " << meshPos.y << " " << meshPos.z << std::endl;
+        std::cout << result.GetNodeName() + " " << meshPos.x << " " << meshPos.y << " " << meshPos.z << std::endl;
 
         // --- read metadata from node if present ---
 
-        if (result.nodeName.compare(0, 6, "transp") == 0)
+        if (result.GetNodeName().compare(0, 6, "transp") == 0)
         {
-            result.hasTransparency = true;
+            result.SetHasTransparency(true);
         }
 
 #ifdef AZ_DEBUG
-        std::cout << result.nodeName << std::endl;
+        std::cout << result.GetNodeName() << std::endl;
 #endif
         if (node->mMetaData)
         {
@@ -317,10 +326,10 @@ namespace Az
 #
 
                     // Example usage
-                    if (std::string(key.C_Str()) == "game.transparent" && std::string(value.C_Str()) == "true")
-                    {
-                        result.hasTransparency = true;
-                    }
+                    // if (std::string(key.C_Str()) == "game.transparent" && std::string(value.C_Str()) == "true")
+                    // {
+                    //      result.SetHasTransparency(true);
+                    // }
                 }
                 else if (entry.mType == AI_INT32)
                 {
@@ -337,7 +346,7 @@ namespace Az
         return result;
     }
 
-    std::vector<sTexture> Model::loadTextures(
+    std::vector<sTexture> Model::m_LoadTextures(
         aiMaterial *mat,
         aiTextureType type,
         const std::string &name)
@@ -352,7 +361,7 @@ namespace Az
 
             // 1. Check cache
             bool found = false;
-            for (const auto &loaded : loadedTextures)
+            for (const auto &loaded : m_LoadedTextures)
             {
                 if (loaded.path == path)
                 {
@@ -371,7 +380,7 @@ namespace Az
 
             if (!path.empty() && path[0] == '*')
             {
-                const aiTexture *embedded = scene->GetEmbeddedTexture(path.c_str());
+                const aiTexture *embedded = m_Scene->GetEmbeddedTexture(path.c_str());
                 if (!embedded)
                     continue;
 
@@ -387,7 +396,7 @@ namespace Az
             tex.hasAlpha = alpha;
 
             textures.push_back(tex);
-            loadedTextures.push_back(tex);
+            m_LoadedTextures.push_back(tex);
         }
 
         return textures;

@@ -1,11 +1,11 @@
 #pragma once
-#include <mdControlled.h>
+#include <mdTarget.h>
 
 namespace Crd
 {
     namespace MdLogic
     {
-        class Elevator : public MdControlled
+        class Elevator : public MdTarget
         {
         public:
             void SetMesh(Az::Mesh *mesh);

@@ -79,15 +79,18 @@ namespace Az
         size_t PhysicsManager::CreateMeshCollider(const Az::Model &model)
         {
             btTriangleMesh *triangleMesh = new btTriangleMesh();
-            for (auto &mesh : model.meshes)
+            for (auto &mesh : model.GetMeshes())
             {
-                glm::mat4 model = mesh.localMatrix; // GLB node transform
+                glm::mat4 model = mesh.GetLocalMatrix();
 
-                for (size_t i = 0; i < mesh.indices.size(); i += 3)
+                auto verts = mesh.GetVertices();
+                auto indices = mesh.GetIndices();
+
+                for (size_t i = 0; i < indices.size(); i += 3)
                 {
-                    glm::vec3 v0 = glm::vec3(model * glm::vec4(mesh.vertices[mesh.indices[i + 0]].Position, 1.0f));
-                    glm::vec3 v1 = glm::vec3(model * glm::vec4(mesh.vertices[mesh.indices[i + 1]].Position, 1.0f));
-                    glm::vec3 v2 = glm::vec3(model * glm::vec4(mesh.vertices[mesh.indices[i + 2]].Position, 1.0f));
+                    glm::vec3 v0 = glm::vec3(model * glm::vec4(verts[indices[i + 0]].Position, 1.0f));
+                    glm::vec3 v1 = glm::vec3(model * glm::vec4(verts[indices[i + 1]].Position, 1.0f));
+                    glm::vec3 v2 = glm::vec3(model * glm::vec4(verts[indices[i + 2]].Position, 1.0f));
 
                     triangleMesh->addTriangle(
                         btVector3(v0.x, v0.y, v0.z),
@@ -176,14 +179,16 @@ namespace Az
             if (applyScaleAndPivot)
             {
                 // Apply mesh model matrix scale
+                auto localMatrix = mesh->GetLocalMatrix();
+
                 glm::vec3 scale;
-                scale.x = glm::length(mesh->localMatrix[0]);
-                scale.y = glm::length(mesh->localMatrix[1]);
-                scale.z = glm::length(mesh->localMatrix[2]);
+                scale.x = glm::length(localMatrix[0]);
+                scale.y = glm::length(localMatrix[1]);
+                scale.z = glm::length(localMatrix[2]);
                 halfExtents *= scale;
 
                 // Compute pivot offset
-                glm::vec4 meshCenter = mesh->localMatrix * glm::vec4(center, 1.0f);
+                glm::vec4 meshCenter = localMatrix * glm::vec4(center, 1.0f);
                 center = glm::vec3(meshCenter);
             }
 
@@ -212,14 +217,16 @@ namespace Az
         size_t PhysicsManager::CreateConvexHullBody(Az::Mesh *mesh, float mass, bool disableDeactivation)
         {
             btConvexHullShape *hull = new btConvexHullShape();
-            for (const auto &vertex : mesh->vertices)
+
+            for (const auto &vertex : mesh->GetVertices())
             {
-                glm::vec3 worldVertex = glm::vec3(mesh->localMatrix * glm::vec4(vertex.Position, 1.0f));
+                glm::vec3 worldVertex = glm::vec3(mesh->GetLocalMatrix() * glm::vec4(vertex.Position, 1.0f));
                 hull->addPoint(Az::ConvertGLMVec3(worldVertex));
             }
             hull->optimizeConvexHull();
             hull->initializePolyhedralFeatures();
 
+            // hull->setLocalScaling();
             btVector3 inertia(0, 0, 0);
             if (mass != 0.0f)
                 hull->calculateLocalInertia(mass, inertia);
@@ -247,11 +254,11 @@ namespace Az
         {
             btCompoundShape *compoundShape = new btCompoundShape();
 
-            for (auto &mesh : model->meshes)
+            for (auto &mesh : model->GetMeshes())
             {
                 btConvexHullShape *hull = new btConvexHullShape();
 
-                for (const auto &vertex : mesh.vertices)
+                for (const auto &vertex : mesh.GetVertices())
                 {
                     hull->addPoint(Az::ConvertGLMVec3(vertex.Position), false);
                 }
@@ -261,7 +268,7 @@ namespace Az
                 hull->initializePolyhedralFeatures();
 
                 btTransform childTransform =
-                    Az::mat4ToBtTransform(mesh.localMatrix);
+                    Az::mat4ToBtTransform(mesh.GetLocalMatrix());
 
                 compoundShape->addChildShape(childTransform, hull);
 

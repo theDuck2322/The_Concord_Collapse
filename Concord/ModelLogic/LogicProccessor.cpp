@@ -55,11 +55,11 @@ namespace Crd
             return result;
         }
 
-        std::vector<MdControlled *> LogicProcessor::GetControlleds(uint32_t id)
+        std::vector<MdTarget *> LogicProcessor::GetTargets(uint32_t id)
         {
-            std::vector<MdControlled *> result;
-            auto it = m_Controlleds.find(id);
-            if (it != m_Controlleds.end())
+            std::vector<MdTarget *> result;
+            auto it = m_Targets.find(id);
+            if (it != m_Targets.end())
             {
                 for (auto &obj : it->second)
                     result.push_back(obj.get());
@@ -130,7 +130,7 @@ namespace Crd
                 return;
 
             m_Controllers.clear();
-            m_Controlleds.clear();
+            m_Targets.clear();
 
             for (auto &[mesh, input] : *m_Data)
             {
@@ -149,10 +149,10 @@ namespace Crd
                         ctrl = Internal::CreateController<Switch>(mesh, input, m_ManagerPtr);
                         break;
                     case Crd::MdIsp::FunctionalityType::SIMPLE_DOOR:
-                        ctrl = Internal::CreateController<SimpleDoor>(mesh, input, m_ManagerPtr, true);
+                        ctrl = Internal::CreateController<SimpleDoor>(mesh, input, m_ManagerPtr);
                         break;
                     case Crd::MdIsp::FunctionalityType::SIMPLE_SLIDE_DOOR:
-                        ctrl = Internal::CreateController<SimpleSlideDoor>(mesh, input, m_ManagerPtr, true);
+                        ctrl = Internal::CreateController<SimpleSlideDoor>(mesh, input, m_ManagerPtr);
                         break;
                     default:
                         break;
@@ -162,7 +162,7 @@ namespace Crd
                 }
                 else if (input.controllType == CONTROLLED)
                 {
-                    std::unique_ptr<MdControlled> obj;
+                    std::unique_ptr<MdTarget> obj;
                     switch (input.funcType)
                     {
                     case Crd::MdIsp::FunctionalityType::DOOR:
@@ -175,7 +175,7 @@ namespace Crd
                         break;
                     }
                     if (obj)
-                        m_Controlleds[input.id1].push_back(std::move(obj));
+                        m_Targets[input.id1].push_back(std::move(obj));
                 }
             }
         }
@@ -196,12 +196,12 @@ namespace Crd
 
                 if (input.id2 != 0)
                 {
-                    auto itObj = m_Controlleds.find(input.id2);
-                    if (itObj != m_Controlleds.end())
+                    auto itObj = m_Targets.find(input.id2);
+                    if (itObj != m_Targets.end())
                     {
                         for (auto &ctrl : itCtrl->second)
                             for (auto &obj : itObj->second)
-                                ctrl->AddControlled(obj.get());
+                                ctrl->AddTarget(obj.get());
 #ifdef AZ_DEBUG
                         std::cout << "Controller " << input.id1 << " bound to Controlled " << input.id2 << std::endl;
 #endif

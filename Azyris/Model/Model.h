@@ -18,9 +18,9 @@ namespace Az
     public:
         Model() = default;
         Model(const std::string &path);
-        void load(const std::string &path);
+        void Load(const std::string &path);
         // only glb files are allowed
-        void loadFromMemory(const std::vector<char> &data);
+        void LoadFromMemory(const std::vector<char> &data);
 
         // because of how gltf has a model matrix for each mesh (local position or stuff like that)
         // static objects needs to have use their own model matrix (already loaded) and
@@ -29,21 +29,25 @@ namespace Az
         // the model matrix is already overwritten via: "use your own or the override model?"
         // SO do not try to use Shader::setuniform(model) because its useles if u plan to use this
         // Draw function :))
+        // UPDATE HERE AFTER I UNDERSTOOD SOMETHING
+        // technically u need an ovveride matrix if u plan to use it to manipulate a specific node
+        // thus moving a mesh from the whole model separately
+        // i dont like this but i like it more than using unity to make my game
         void Draw(Shader &shader, const glm::mat4 &overrideModel = glm::mat4(1.0f)) const;
 
-        std::vector<Mesh> meshes;
+        std::vector<Mesh> &GetMeshes();
+        const std::vector<Mesh> &GetMeshes() const;
 
     private:
-        Assimp::Importer importer;
-        const aiScene *scene = nullptr;
+        void m_ProcessNode(aiNode *node, const glm::mat4 &parent);
+        Mesh m_ProcessMesh(aiMesh *mesh, aiNode *node, const glm::mat4 &transform);
+        std::vector<sTexture> m_LoadTextures(aiMaterial *mat, aiTextureType type, const std::string &name);
 
-        std::vector<sTexture> loadedTextures;
+    private:
+        Assimp::Importer m_Importer;
+        const aiScene *m_Scene = nullptr;
 
-        void processNode(aiNode *node, const glm::mat4 &parent);
-        Mesh processMesh(aiMesh *mesh, aiNode *node, const glm::mat4 &transform);
-
-        std::vector<sTexture> loadTextures(aiMaterial *mat,
-                                           aiTextureType type,
-                                           const std::string &name);
+        std::vector<sTexture> m_LoadedTextures;
+        std::vector<Mesh> m_Meshes;
     };
 }

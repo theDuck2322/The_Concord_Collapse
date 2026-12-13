@@ -13,7 +13,7 @@ namespace Crd
     namespace MdLogic
     {
         // ------------------ Base Controlled Class -----------------------------
-        class MdControlled
+        class MdTarget
         {
         public:
             virtual void SetParsedInput(Crd::MdIsp::ParsedInput *input) { m_Input = input; }
@@ -23,16 +23,25 @@ namespace Crd
             virtual void Update(bool firstCheck = false) = 0;
 
             inline void SetRigidBody(btRigidBody *body) { m_RigidBody = body; }
-            inline btRigidBody *GetRigidBody() const { return m_RigidBody; }
+            virtual void SetMesh(Az::Mesh *mesh)
+            {
+                m_Mesh = mesh;
+                if (!m_Mesh)
+                    return;
 
-            virtual ~MdControlled() = default;
+                auto localMatrix = m_Mesh->GetLocalMatrix();
+                localMatrix[3] = glm::vec4(0, 0, 0, 1);
+                m_Mesh->SetLocalMatrix(localMatrix);
+            }
+            inline btRigidBody *GetRigidBody() const { return m_RigidBody; }
+            inline Az::Mesh *GetMesh() { return m_Mesh; }
+            virtual ~MdTarget() = default;
 
         protected:
             btRigidBody *m_RigidBody = nullptr;
+            Az::Mesh *m_Mesh = nullptr;
             Crd::MdIsp::ParsedInput *m_Input = nullptr;
         };
-
-        // ------------------ SlideDoor Class -----------------------------
 
     }
 }

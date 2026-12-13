@@ -1,4 +1,4 @@
-#include <mdControlled.h>
+#include <mdTarget.h>
 #include <Door.h>
 
 namespace Crd
@@ -11,7 +11,7 @@ namespace Crd
             void Update(bool firstCheck = true) override;
 
         protected:
-            glm::mat4 ComputeTransform(float offset) const override;
+            glm::mat4 m_ComputeTransform(float offset) const override;
         };
     }
 }

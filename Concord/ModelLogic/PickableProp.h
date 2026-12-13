@@ -42,7 +42,6 @@ namespace Crd
             btRigidBody *m_RigidBody = nullptr;
             btPoint2PointConstraint *m_GrabConstraint = nullptr;
 
-            glm::mat4 m_OriginalModel{1.0f};
             glm::mat4 m_OverrideModel{1.0f};
 
             glm::vec3 m_Position;

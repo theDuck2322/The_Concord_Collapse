@@ -1,5 +1,5 @@
 #pragma once
-#include <mdControllers.h>
+#include <mdController.h>
 
 namespace Crd
 {
@@ -8,16 +8,19 @@ namespace Crd
         class Button : public MdController
         {
         public:
-            void SetActive(bool val) override;
-            void OnPressed() override;
-            void SetMesh(Az::Mesh *mesh);
-            Az::Mesh *GetMesh();
+            // Setter
             void SetOnDuration(float duration);
-            void SetRigidBody(btRigidBody *body) override;
-            void Update(bool check = true) override;
+
+            // Getters
+            glm::mat4 *GetModelMatrix();
+
+            // Logic
+            void OnPressed() override;
+            void Update() override;
 
         protected:
-            Az::Mesh *m_Mesh = nullptr;
+            glm::mat4 m_OverrideModel = glm::mat4(1.0f);
+
             float m_ON_Duration = 2.0f;
             float m_CurrentTime = 0.0f;
         };

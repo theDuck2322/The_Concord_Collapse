@@ -44,9 +44,9 @@ namespace Az
             auto model = pair.first;
             auto matrix = pair.second;
 
-            for (auto &mesh : model->meshes)
+            for (auto &mesh : model->GetMeshes())
             {
-                if (mesh.hasTransparency)
+                if (mesh.HasTrasnparency())
                 {
                     m_TransparentMeshes.push_back(std::make_pair(&mesh, matrix));
                 }
@@ -68,7 +68,7 @@ namespace Az
         {
             auto mesh = pair.first;
             auto matrix = pair.second;
-            if (mesh->hasTransparency)
+            if (mesh->HasTrasnparency())
             {
                 m_TransparentMeshes.push_back(std::make_pair(mesh, matrix));
             }

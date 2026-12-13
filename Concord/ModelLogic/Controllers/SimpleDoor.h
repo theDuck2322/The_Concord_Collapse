@@ -1,5 +1,5 @@
 #pragma once
-#include <mdControllers.h>
+#include <mdController.h>
 
 namespace Crd
 {
@@ -8,18 +8,25 @@ namespace Crd
         class SimpleDoor : public MdController
         {
         public:
-            void SetMesh(Az::Mesh *mesh);
-            Az::Mesh *GetMesh();
-            void Animate(float angle);
-            void AnimateCollider(const glm::mat4 &hingeTransform);
-            void Update(bool check = true) override;
+            glm::mat4 *GetModelMatrix();
+            void Update() override;
 
-        protected:
-            Az::Mesh *m_Mesh = nullptr;
+        private:
+            void m_Animate(float angle);
+
+            glm::vec3 m_ExtractScale(const glm::mat4 &matrix) const;
+            glm::mat4 m_RemoveScale(const glm::mat4 &matrix, const glm::vec3 &scale) const;
+
+            glm::mat4 m_ComputeTransform(float angle) const;
+
+            void m_ApplyTransformToPhysics(const glm::mat4 &transform);
+
             glm::mat4 m_OriginalModel{1.0f};
+
             float m_OpenAmount = 0.0f;
             bool m_IsOpen = false;
-            bool m_Animated = false;
+
+            glm::mat4 m_OverrideModel = glm::mat4(1.0f);
         };
     }
 }

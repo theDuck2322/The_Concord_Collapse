@@ -10,23 +10,23 @@ namespace Az
                bool transparent,
                const glm::vec4 &diffuse,
                bool hasDiffuse)
-        : vertices(std::move(v)),
-          indices(std::move(i)),
-          textures(std::move(t)),
-          hasTransparency(transparent),
-          diffuseColor(diffuse),
-          hasDiffuseColor(hasDiffuse)
+        : m_Vertices(std::move(v)),
+          m_Indices(std::move(i)),
+          m_Textures(std::move(t)),
+          m_HasTransparency(transparent),
+          m_DiffuseColor(diffuse),
+          m_HasDiffuseColor(hasDiffuse)
     {
-        setup();
+        m_Setup();
     }
 
     glm::vec3 Mesh::GetLocalAABBMin() const
     {
-        if (vertices.empty())
+        if (m_Vertices.empty())
             return glm::vec3(0.0f);
 
-        glm::vec3 min = vertices[0].Position;
-        for (const auto &v : vertices)
+        glm::vec3 min = m_Vertices[0].Position;
+        for (const auto &v : m_Vertices)
             min = glm::min(min, v.Position);
 
         return min;
@@ -34,11 +34,11 @@ namespace Az
 
     glm::vec3 Mesh::GetLocalAABBMax() const
     {
-        if (vertices.empty())
+        if (m_Vertices.empty())
             return glm::vec3(0.0f);
 
-        glm::vec3 max = vertices[0].Position;
-        for (const auto &v : vertices)
+        glm::vec3 max = m_Vertices[0].Position;
+        for (const auto &v : m_Vertices)
             max = glm::max(max, v.Position);
 
         return max;
@@ -49,49 +49,6 @@ namespace Az
         glm::vec3 min = GetLocalAABBMin();
         glm::vec3 max = GetLocalAABBMax();
         return (max - min) * 0.5f;
-    }
-
-    void Mesh::setup()
-    {
-        glGenVertexArrays(1, &VAO);
-        glGenBuffers(1, &VBO);
-        glGenBuffers(1, &EBO);
-
-        glBindVertexArray(VAO);
-
-        glBindBuffer(GL_ARRAY_BUFFER, VBO);
-        glBufferData(GL_ARRAY_BUFFER,
-                     vertices.size() * sizeof(Vertex),
-                     vertices.data(),
-                     GL_STATIC_DRAW);
-
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-                     indices.size() * sizeof(unsigned int),
-                     indices.data(),
-                     GL_STATIC_DRAW);
-
-        glEnableVertexAttribArray(0);
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE,
-                              sizeof(Vertex), (void *)0);
-
-        glEnableVertexAttribArray(1);
-        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE,
-                              sizeof(Vertex), (void *)offsetof(Vertex, Normal));
-
-        glEnableVertexAttribArray(2);
-        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE,
-                              sizeof(Vertex), (void *)offsetof(Vertex, TexCoords));
-
-        for (const auto &v : vertices)
-            localCenter += v.Position;
-
-        if (!vertices.empty())
-            localCenter /= static_cast<float>(vertices.size());
-
-        center = glm::vec3(localMatrix * glm::vec4(localCenter, 1.0f));
-
-        glBindVertexArray(0);
     }
 
     OBB Mesh::GetOBB_Mat4(glm::mat4 *overrideModel) const
@@ -111,7 +68,7 @@ namespace Az
         }
         else
         {
-            obbTransform = localMatrix * translation;
+            obbTransform = m_LocalMatrix * translation;
         }
 
         return {obbTransform, halfExtents};
@@ -122,7 +79,7 @@ namespace Az
         shader.use();
 
         unsigned int unit = 0;
-        for (const auto &tex : textures)
+        for (const auto &tex : m_Textures)
         {
             glActiveTexture(GL_TEXTURE0 + unit);
             glBindTexture(GL_TEXTURE_2D, tex.id);
@@ -130,16 +87,16 @@ namespace Az
             ++unit;
         }
 
-        shader.setUniform("useDiffuseTexture", !textures.empty());
-        shader.setUniform("hasDiffuseColor", hasDiffuseColor);
-        shader.setUniform("materialDiffuseColor", diffuseColor);
+        shader.setUniform("useDiffuseTexture", !m_Textures.empty());
+        shader.setUniform("hasDiffuseColor", m_HasDiffuseColor);
+        shader.setUniform("materialDiffuseColor", m_DiffuseColor);
 
-        shader.setUniform("model", overrideModel * localMatrix);
+        shader.setUniform("model", overrideModel * m_LocalMatrix);
 
-        glBindVertexArray(VAO);
+        glBindVertexArray(m_VAO);
 
         Az::DrawElements(GL_TRIANGLES,
-                         static_cast<GLsizei>(indices.size()),
+                         static_cast<GLsizei>(m_Indices.size()),
                          GL_UNSIGNED_INT,
                          nullptr);
 
@@ -148,4 +105,58 @@ namespace Az
         glActiveTexture(GL_TEXTURE0);
     }
 
+    glm::vec3 Mesh::GetCenter(glm::mat4 *overrideTransform) const
+    {
+        if (overrideTransform)
+        {
+            return glm::vec3(*overrideTransform * glm::vec4(m_LocalCenter, 1.0f));
+        }
+        else
+        {
+            return glm::vec3(m_LocalMatrix * glm::vec4(m_LocalCenter, 1.0f));
+        }
+    }
+
+    void Mesh::m_Setup()
+    {
+        glGenVertexArrays(1, &m_VAO);
+        glGenBuffers(1, &m_VBO);
+        glGenBuffers(1, &m_EBO);
+
+        glBindVertexArray(m_VAO);
+
+        glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+        glBufferData(GL_ARRAY_BUFFER,
+                     m_Vertices.size() * sizeof(Vertex),
+                     m_Vertices.data(),
+                     GL_STATIC_DRAW);
+
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_EBO);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+                     m_Indices.size() * sizeof(unsigned int),
+                     m_Indices.data(),
+                     GL_STATIC_DRAW);
+
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE,
+                              sizeof(Vertex), (void *)0);
+
+        glEnableVertexAttribArray(1);
+        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE,
+                              sizeof(Vertex), (void *)offsetof(Vertex, Normal));
+
+        glEnableVertexAttribArray(2);
+        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE,
+                              sizeof(Vertex), (void *)offsetof(Vertex, TexCoords));
+
+        for (const auto &v : m_Vertices)
+            m_LocalCenter += v.Position;
+
+        if (!m_Vertices.empty())
+            m_LocalCenter /= static_cast<float>(m_Vertices.size());
+
+        m_Center = glm::vec3(m_LocalMatrix * glm::vec4(m_LocalCenter, 1.0f));
+
+        glBindVertexArray(0);
+    }
 }

@@ -4,8 +4,8 @@
 
 #include <MetadataChecker.h>
 #include <PickableProp.h>
-#include <mdControlled.h>
-#include <mdControllers.h>
+#include <mdTarget.h>
+#include <mdController.h>
 
 #include <Utils/Timer.h>
 
@@ -25,16 +25,16 @@ namespace Crd
             void SetPickable(std::vector<std::pair<Az::Mesh *, Crd::MdIsp::ParsedInput>> *pickable);
             bool Init(Az::physx::PhysicsManager *managerPtr);
 
-            // Access controllers / controlleds
+            // Access controllers / target
             std::vector<MdController *> GetControllers(uint32_t id);
-            std::vector<MdControlled *> GetControlleds(uint32_t id);
+            std::vector<MdTarget *> GetTargets(uint32_t id);
             const std::unordered_map<uint32_t, std::vector<std::unique_ptr<MdController>>> &GetControllersMap() const
             {
                 return m_Controllers;
             }
-            const std::unordered_map<uint32_t, std::vector<std::unique_ptr<MdControlled>>> &GetControlledsMap() const
+            const std::unordered_map<uint32_t, std::vector<std::unique_ptr<MdTarget>>> &GetTargetsMap() const
             {
-                return m_Controlleds;
+                return m_Targets;
             }
 
             inline std::vector<std::unique_ptr<Crd::Object::Prop>> *GetProps() { return &m_Pickables; }
@@ -59,7 +59,7 @@ namespace Crd
 
             // Multiple controllers & controlleds per id
             std::unordered_map<uint32_t, std::vector<std::unique_ptr<MdController>>> m_Controllers;
-            std::unordered_map<uint32_t, std::vector<std::unique_ptr<MdControlled>>> m_Controlleds;
+            std::unordered_map<uint32_t, std::vector<std::unique_ptr<MdTarget>>> m_Targets;
             std::vector<std::unique_ptr<Crd::Object::Prop>> m_Pickables;
         };
     }

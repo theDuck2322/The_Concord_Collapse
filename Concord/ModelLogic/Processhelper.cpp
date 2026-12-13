@@ -16,12 +16,12 @@ namespace Crd
             std::unique_ptr<Crd::Object::Prop> CreatePickable(Az::Mesh *mesh, Az::physx::PhysicsManager *manager)
             {
                 // Save GLB transform
-                glm::mat4 glbTransform = mesh->localMatrix;
+                glm::mat4 glbTransform = mesh->GetLocalMatrix();
                 glm::vec3 glbPos = glm::vec3(glbTransform[3]);
                 glm::quat glbRot = glm::quat_cast(glbTransform);
 
                 auto prop = std::make_unique<Crd::Object::Prop>();
-                prop->SetMesh(mesh); // this will reset mesh->localMatrix to identity
+                prop->SetMesh(mesh); // this will reset mesh's position
 
                 size_t id = manager->CreateConvexHullBody(mesh, 1.0f);
                 auto body = manager->GetRigidbodyById(id);

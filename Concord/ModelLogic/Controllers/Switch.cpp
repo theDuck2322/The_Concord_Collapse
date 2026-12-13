@@ -4,12 +4,11 @@ namespace Crd
 {
     namespace MdLogic
     {
-        void Switch::Update(bool check)
+        void Switch::Update()
         {
             if (!m_Object)
                 return;
 
-            // m_IsActive ? m_Object->Activate() : m_Object->Deactivate();
             if (m_RigidBody && m_Mesh)
                 m_Object->Update();
         }
@@ -19,7 +18,6 @@ namespace Crd
             if (m_Object)
             {
                 m_Object->Toggle();
-                // m_IsActive ? m_Object->Activate() : m_Object->Deactivate();
             }
         }
     }

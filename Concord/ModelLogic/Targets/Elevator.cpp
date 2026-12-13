@@ -12,7 +12,7 @@ namespace Crd
                 return;
             }
             m_Mesh = mesh;
-            m_OriginalModel = mesh->localMatrix;
+            m_OriginalModel = mesh->GetLocalMatrix();
 
             ParseMeshName();
 
@@ -25,7 +25,7 @@ namespace Crd
 
         bool Elevator::ParseMeshName()
         {
-            const std::string &name = m_Mesh->nodeName;
+            const std::string &name = m_Mesh->GetNodeName();
 
             size_t open = name.find('(');
             size_t close = name.find(')', open);
